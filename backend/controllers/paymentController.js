@@ -862,18 +862,21 @@ const getMemberStatement = async (req, res) => {
       } else {
         // No transactions made yet in this month
         const rem = currentTotalDue;
-        statement.push({
-          period: `${period.month}/${period.year}`,
-          collectionDate: p.collectionDate,
-          dateOfPay: p.createdAt,
-          pendingAmount: currentPendingBefore,
-          actualAmount: baseActualRupees,
-          totalDue: currentTotalDue,
-          paidAmount: 0,
-          remainingAmount: rem,
-          note: 'No payment recorded',
-          enteredByName: p.lastUpdatedByName || 'System'
-        });
+        // Skip empty/unconfigured months (where actualAmount is 0 and no payment was recorded)
+        if (baseActualRupees > 0) {
+          statement.push({
+            period: `${period.month}/${period.year}`,
+            collectionDate: p.collectionDate,
+            dateOfPay: p.createdAt,
+            pendingAmount: currentPendingBefore,
+            actualAmount: baseActualRupees,
+            totalDue: currentTotalDue,
+            paidAmount: 0,
+            remainingAmount: rem,
+            note: 'No payment recorded',
+            enteredByName: p.lastUpdatedByName || 'System'
+          });
+        }
         runningPendingRupees = rem;
       }
     }

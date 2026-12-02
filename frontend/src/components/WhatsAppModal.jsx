@@ -58,6 +58,32 @@ function WhatsAppModal({
     const curPattern = pattern || messagePattern;
     const curLang = lang || language;
 
+    if (curPattern === 'reminder') {
+      if (curLang === 'te') {
+        const monthTe = MONTH_NAMES_TE[month] || '';
+        return `నమస్కారం,
+
+చిట్టీ చెల్లింపు రిమైండర్:
+• చిట్టీ తేదీ (Date): ${date} ${monthTe} ${year}
+• చెల్లించవలసిన బకాయి (Due Amount): ₹${balanceAmount.toLocaleString('en-IN')}
+
+దయచేసి త్వరగా చెల్లించగలరు.
+
+- K.V.V. Satyanarayana Chitti Funds Collections`;
+      }
+
+      const monthEn = MONTH_NAMES_EN[month] || '';
+      return `Hello,
+
+Gentle Reminder for your Chitti payment:
+• Date of Chitti: ${date} ${monthEn} ${year}
+• Due Amount: ₹${balanceAmount.toLocaleString('en-IN')}
+
+Please pay at your earliest convenience.
+
+- K.V.V. Satyanarayana Chitti Funds Collections`;
+    }
+
     if (curPattern === 'summary') {
       if (curLang === 'te') {
         return `Hi
@@ -292,6 +318,13 @@ Please clear the remaining balance at your earliest convenience.
                       <i className="bi bi-list-check me-1"></i>
                       Full Breakdown (Previous)
                     </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${messagePattern === 'reminder' ? 'btn-primary fw-semibold' : 'btn-outline-secondary'}`}
+                      onClick={() => handlePatternChange('reminder')}
+                    >
+                      Reminder
+                    </button>
                   </div>
                 </div>
 
@@ -315,6 +348,13 @@ Please clear the remaining balance at your earliest convenience.
                       onClick={() => handleLanguageChange('te')}
                     >
                       తెలుగు
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${messagePattern === 'reminder' ? 'btn-primary fw-semibold' : 'btn-outline-secondary'}`}
+                      onClick={() => handlePatternChange('reminder')}
+                    >
+                      Reminder
                     </button>
                   </div>
                 </div>

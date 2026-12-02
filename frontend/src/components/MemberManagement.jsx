@@ -352,6 +352,14 @@ function MemberManagement() {
     try {
       const res = await axios.patch(`${apiBaseUrl}/members/${member._id}/${action}`);
       showToast(res.data.message, 'success');
+      // Immediately update offline cache so deactivated member doesn't reappear from cache
+      const cached = getOfflineMembers();
+      if (cached && Array.isArray(cached.members)) {
+        cached.members = cached.members.map((m) =>
+          m._id === member._id ? { ...m, isActive: !member.isActive } : m
+        );
+        saveOfflineMembers(cached);
+      }
       fetchMembers();
     } catch (err) {
       showToast(err.response?.data?.message || 'Action failed.', 'danger');

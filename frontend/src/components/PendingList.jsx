@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import WhatsAppModal from './WhatsAppModal';
 import { ToastContainer } from './Toast';
 import { useToast } from '../hooks/useToast';
 
@@ -14,6 +15,7 @@ function PendingList({ month, year, onSelectDate }) {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('ALL');
+  const [selectedWhatsAppPayment, setSelectedWhatsAppPayment] = useState(null);
   const { toasts, showToast, removeToast } = useToast();
 
   const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -196,6 +198,14 @@ function PendingList({ month, year, onSelectDate }) {
                     <td className="text-end fw-bold text-danger">₹{(p.balanceRupees || 0).toLocaleString('en-IN')}</td>
                     <td className="text-center">
                       <div className="d-inline-flex gap-1">
+                        <button
+                          type="button"
+                          className="btn btn-success btn-sm py-1 px-2"
+                          onClick={() => setSelectedWhatsAppPayment(p)}
+                          title={`Send WhatsApp Reminder to ${p.memberId?.name}`}
+                        >
+                          <i className="bi bi-whatsapp"></i>
+                        </button>
                         {p.memberId?.phoneNumber && (
                           <a
                             href={`tel:${p.memberId.phoneNumber}`}
@@ -230,6 +240,19 @@ function PendingList({ month, year, onSelectDate }) {
             </table>
           </div>
         </div>
+      )}
+
+      {selectedWhatsAppPayment && (
+        <WhatsAppModal
+          payment={selectedWhatsAppPayment}
+          baseMonthAmount={selectedWhatsAppPayment.actualAmountRupees || 0}
+          basicAmount={selectedWhatsAppPayment.actualAmountRupees || 0}
+          bonus={0}
+          month={month}
+          year={year}
+          date={selectedWhatsAppPayment.collectionDate}
+          onClose={() => setSelectedWhatsAppPayment(null)}
+        />
       )}
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />

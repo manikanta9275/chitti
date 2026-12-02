@@ -304,6 +304,46 @@ const deleteMemberPayments = async (req, res) => {
   }
 };
 
+// @desc    Permanently delete a member and all their payment records & transactions
+// @route   DELETE /api/members/:id
+// @access  Admin only
+const deleteMember = async (req, res) => {
+  try {
+    const member = await Member.findById(req.params.id);
+    if (!member) {
+      return res.status(404).json({ success: false, message: 'Member not found.' });
+    }
+
+    const payments = await Payment.find({ memberId: member._id });
+    if (payments.length > 0) {
+      const paymentIds = payments.map(p => p._id);
+      await PaymentTransaction.deleteMany({ paymentId: { $in: paymentIds } });
+      await Payment.deleteMany({ _id: { $in: paymentIds } });
+    }
+
+    await Member.findByIdAndDelete(member._id);
+
+    await ActivityLog.create({
+      userId: req.user._id,
+      username: req.user.username,
+      userDisplayName: req.user.name || req.user.username,
+      action: 'MEMBER_DELETED',
+      entityType: 'Member',
+      entityId: member._id,
+      previousValues: { memberId: member.memberId, name: member.name, phoneNumber: member.phoneNumber },
+      newValues: null
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Member ${member.name} (${member.memberId}) deleted permanently.`
+    });
+  } catch (error) {
+    console.error('deleteMember error:', error);
+    return res.status(500).json({ success: false, message: error.message || 'Server error deleting member.' });
+  }
+};
+
 module.exports = {
   getMembers,
   getMemberById,
@@ -311,5 +351,6 @@ module.exports = {
   updateMember,
   deactivateMember,
   activateMember,
-  deleteMemberPayments
+  deleteMemberPayments,
+  deleteMember
 };

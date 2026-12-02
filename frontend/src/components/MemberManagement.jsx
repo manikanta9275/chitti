@@ -366,6 +366,25 @@ function MemberManagement() {
     }
   };
 
+  // Permanently Delete Member
+  const handleDeleteMember = async (member) => {
+    if (!window.confirm(`Are you sure you want to PERMANENTLY delete ${member.name} (${member.memberId}) and all their payment records? This cannot be undone.`)) {
+      return;
+    }
+    try {
+      const res = await axios.delete(`${apiBaseUrl}/members/${member._id}`, { timeout: 6000 });
+      showToast(res.data?.message || `Member ${member.name} deleted.`, 'success');
+      const cached = getOfflineMembers();
+      if (cached && Array.isArray(cached.members)) {
+        cached.members = cached.members.filter((m) => m._id !== member._id);
+        saveOfflineMembers(cached);
+      }
+      fetchMembers();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to delete member.', 'danger');
+    }
+  };
+
   // Delete Payments modal handlers
   const handleOpenDelete = (member) => {
     setDeleteTargetMember(member);
@@ -735,8 +754,8 @@ function MemberManagement() {
                           </button>
                           <button
                             className="btn btn-outline-danger"
-                            onClick={() => handleOpenDelete(member)}
-                            title="Delete Payments for Member"
+                            onClick={() => handleDeleteMember(member)}
+                            title="Delete Member Permanently"
                           >
                             <i className="bi bi-trash-fill"></i>
                           </button>

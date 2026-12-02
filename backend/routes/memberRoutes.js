@@ -8,7 +8,8 @@ const {
   updateMember,
   deactivateMember,
   activateMember,
-  deleteMemberPayments
+  deleteMemberPayments,
+  deleteMember
 } = require('../controllers/memberController');
 
 const { protect, authorize } = require('../middleware/auth');
@@ -25,5 +26,6 @@ router.put('/:id', authorize('admin'), updateMember);
 router.patch('/:id/deactivate', authorize('admin'), deactivateMember);
 router.patch('/:id/activate', authorize('admin'), activateMember);
 router.delete('/:id/payments', authorize('admin'), deleteMemberPayments);
+router.delete('/:id', authorize('admin'), deleteMember);
 
 module.exports = router;

@@ -39,6 +39,19 @@ const collectionPeriodSchema = new mongoose.Schema(
       min: [0, 'Amount cannot be negative'],
       default: 0 // No default amount — must be configured explicitly
     },
+    // Per-date amount configuration so each date (e.g. 1st, 5th) has its own independent amount
+    dateAmounts: {
+      type: Map,
+      of: new mongoose.Schema(
+        {
+          basicAmountPaise: { type: Number, default: 0 },
+          bonusPaise: { type: Number, default: 0 },
+          actualAmountPaise: { type: Number, default: 0 }
+        },
+        { _id: false }
+      ),
+      default: {}
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User'

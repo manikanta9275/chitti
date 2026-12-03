@@ -5,6 +5,34 @@ const Member = require('../models/Member');
 const User = require('../models/User');
 const ActivityLog = require('../models/ActivityLog');
 
+// Helper to get per-date amount config (each date has its own independent amount)
+const getDateAmountConfig = (period, dateNum) => {
+  if (!period) return { basicAmountPaise: 0, bonusPaise: 0, actualAmountPaise: 0 };
+  const dateKey = String(dateNum);
+  const dateCfg = period.dateAmounts && typeof period.dateAmounts.get === 'function'
+    ? period.dateAmounts.get(dateKey)
+    : (period.dateAmounts ? period.dateAmounts[dateKey] : null);
+  if (dateCfg) {
+    return {
+      basicAmountPaise: dateCfg.basicAmountPaise || 0,
+      bonusPaise: dateCfg.bonusPaise || 0,
+      actualAmountPaise: dateCfg.actualAmountPaise || 0
+    };
+  }
+  // If no per-date config exists yet, default to 0 (do not leak another date's amount)
+  const hasAnyDateCfg = period.dateAmounts && (
+    typeof period.dateAmounts.size === 'number' ? period.dateAmounts.size > 0 : Object.keys(period.dateAmounts).length > 0
+  );
+  if (hasAnyDateCfg) {
+    return { basicAmountPaise: 0, bonusPaise: 0, actualAmountPaise: 0 };
+  }
+  return {
+    basicAmountPaise: period.basicAmountPaise || 0,
+    bonusPaise: period.bonusPaise || 0,
+    actualAmountPaise: period.actualAmountPaise || 0
+  };
+};
+
 // Helper to get or initialize a collection period
 const getOrInitPeriod = async (month, year, userId) => {
   let period = await CollectionPeriod.findOne({ month, year });
@@ -35,6 +63,7 @@ const getCollectionPayments = async (req, res) => {
     const dateNum = parseInt(date, 10);
 
     const period = await getOrInitPeriod(monthNum, yearNum, req.user._id);
+    const dateCfg = getDateAmountConfig(period, dateNum);
     const allActiveMembers = await Member.find({ isActive: true }).sort({ memberId: 1 }).lean();
     const membersAssignedToDate = allActiveMembers.filter(m => {
       const dates = m.assignedDates;
@@ -153,7 +182,7 @@ const getCollectionPayments = async (req, res) => {
 
       memberPendingMap[mIdStr] = carryForwardPaise / 100;
 
-      const correctActualPaise = (period.actualAmountPaise * chittiCount) + carryForwardPaise;
+      const correctActualPaise = (dateCfg.actualAmountPaise * chittiCount) + carryForwardPaise;
 
       if (!existing && isDateConfigured) {
         newPaymentsToInsert.push({
@@ -218,7 +247,7 @@ const getCollectionPayments = async (req, res) => {
     });
 
     const totalMembers = membersAssignedToDate.length;
-    const actualAmountRupees = period.actualAmountRupees || period.actualAmountPaise / 100;
+    const actualAmountRupees = dateCfg.actualAmountPaise / 100;
     const totalExpectedRupees = totalMembers * actualAmountRupees;
 
     let totalCollectedPaise = 0;
@@ -254,8 +283,8 @@ const getCollectionPayments = async (req, res) => {
         id: period._id,
         month: period.month,
         year: period.year,
-        basicAmountRupees: period.basicAmountRupees !== undefined ? period.basicAmountRupees : (period.basicAmountPaise ? period.basicAmountPaise / 100 : 0),
-        bonusRupees: period.bonusRupees !== undefined ? period.bonusRupees : (period.bonusPaise ? period.bonusPaise / 100 : 0),
+        basicAmountRupees: dateCfg.basicAmountPaise / 100,
+        bonusRupees: dateCfg.bonusPaise / 100,
         actualAmountRupees,
         collectionDates: period.collectionDates
       },
@@ -1044,6 +1073,7 @@ const updatePaymentCollectionAmount = async (req, res) => {
     }
 
     const period = payment.collectionPeriodId;
+    const dateNum = payment.collectionDate;
     let netAmountRupees = null;
 
     if (amount !== undefined) {
@@ -1063,22 +1093,33 @@ const updatePaymentCollectionAmount = async (req, res) => {
       bonusRupees = numBonus;
     }
 
+    let baseAmountPaise = 0;
     if (period) {
-      if (bonusRupees !== undefined) {
-        period.bonusPaise = Math.round(bonusRupees * 100);
+      const existingDateCfg = getDateAmountConfig(period, dateNum);
+      const nextBonusPaise = bonusRupees !== undefined ? Math.round(bonusRupees * 100) : existingDateCfg.bonusPaise;
+      const nextActualPaise = netAmountRupees !== null ? Math.round(netAmountRupees * 100) : existingDateCfg.actualAmountPaise;
+      const nextBasicPaise = netAmountRupees !== null
+        ? Math.round((netAmountRupees + (nextBonusPaise / 100)) * 100)
+        : existingDateCfg.basicAmountPaise;
+
+      if (!period.dateAmounts) {
+        period.dateAmounts = new Map();
       }
-      if (netAmountRupees !== null) {
-        period.actualAmountPaise = Math.round(netAmountRupees * 100);
-        period.basicAmountPaise = Math.round((netAmountRupees + ((period.bonusPaise || 0) / 100)) * 100);
-      }
+      period.dateAmounts.set(String(dateNum), {
+        basicAmountPaise: nextBasicPaise,
+        bonusPaise: nextBonusPaise,
+        actualAmountPaise: nextActualPaise
+      });
+      period.markModified('dateAmounts');
       await period.save();
+      baseAmountPaise = nextActualPaise;
+    } else {
+      baseAmountPaise = netAmountRupees !== null ? Math.round(netAmountRupees * 100) : 0;
     }
 
-    const baseAmountPaise = period ? period.actualAmountPaise : (netAmountRupees !== null ? Math.round(netAmountRupees * 100) : 0);
-
-    // If applyToAll is true (default), update all payment records for this period
+    // If applyToAll is true (default), update all payment records for THIS collectionDate ONLY
     if (applyToAll !== false && period) {
-      const allPayments = await Payment.find({ collectionPeriodId: period._id }).populate('memberId');
+      const allPayments = await Payment.find({ collectionPeriodId: period._id, collectionDate: dateNum }).populate('memberId');
       for (const p of allPayments) {
         const chittiCount = p.memberId?.chittiCount || p.chittiCount || 1;
         const pendingPaise = p.manualPendingPaise !== null && p.manualPendingPaise !== undefined

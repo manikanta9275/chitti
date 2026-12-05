@@ -236,14 +236,21 @@ function CollectionDetails({ month, year, date, onBack }) {
   };
 
   const handleAfterPayment = (updatedPayment) => {
-    handlePaymentUpdated(updatedPayment);
+    const preservedMember = (updatedPayment?.memberId && typeof updatedPayment.memberId === 'object' && updatedPayment.memberId.phoneNumber)
+      ? updatedPayment.memberId
+      : (selectedPayment?.memberId || updatedPayment?.memberId);
+    const mergedPayment = {
+      ...updatedPayment,
+      memberId: preservedMember
+    };
+    handlePaymentUpdated(mergedPayment);
     // Auto-open WhatsApp with updated paid + balance info
-    const paid = updatedPayment.totalPaidRupees ?? (updatedPayment.totalPaidPaise / 100);
-    const actual = updatedPayment.actualAmountRupees ?? (updatedPayment.actualAmountPaise / 100);
+    const paid = mergedPayment.totalPaidRupees ?? (mergedPayment.totalPaidPaise / 100);
+    const actual = mergedPayment.actualAmountRupees ?? (mergedPayment.actualAmountPaise / 100);
     const balance = Math.max(0, actual - paid);
     setSelectedPayment(null);
     setSelectedWhatsAppPayment({
-      ...updatedPayment,
+      ...mergedPayment,
       actualAmountRupees: actual,
       totalPaidRupees: paid,
       balanceRupees: balance

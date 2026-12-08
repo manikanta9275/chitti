@@ -9,7 +9,7 @@ import {
 } from '../utils/offlineSync';
 
 function PaymentModal({ payment, memberHistory = [], onClose, onPaymentUpdated, onAfterPayment }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [activePayment, setActivePayment] = useState(payment);
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
@@ -703,11 +703,11 @@ function PaymentModal({ payment, memberHistory = [], onClose, onPaymentUpdated, 
                     <i className="bi bi-receipt me-1"></i>
                     Installment Transactions — This Month ({transactions.length})
                   </h6>
-                  {transactions.length > 0 && (
+                  {isAdmin && transactions.length > 0 && (
                     <button
                       className="btn btn-warning btn-sm"
                       onClick={handleUndoLast}
-                      title="Undo the last transaction"
+                      title="Undo the last transaction (Admin Only)"
                     >
                       <i className="bi bi-arrow-counterclockwise me-1"></i>
                       Undo Last

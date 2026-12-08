@@ -11,7 +11,7 @@ const {
   updatePaymentCollectionAmount,
   getAllPendingMembers
 } = require('../controllers/paymentController');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 // All authenticated accounts (Admin, Mani, Mavayya, Ganesh) can view and record payments
 router.use(protect);
@@ -24,7 +24,7 @@ router.get('/:id', getPaymentDetails);
 router.post('/:id/transactions', addPaymentTransaction);
 router.put('/:id/manual-pending', updateManualPendingAmount);
 router.put('/:id/collection-amount', updatePaymentCollectionAmount);
-router.delete('/:id/transactions/last', undoLastTransaction);
+router.delete('/:id/transactions/last', authorize('admin'), undoLastTransaction);
 
 module.exports = router;
 

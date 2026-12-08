@@ -86,7 +86,11 @@ Please pay at your earliest convenience.
 
     if (curPattern === 'summary') {
       if (curLang === 'te') {
+        const monthTe = MONTH_NAMES_TE[month] || '';
         return `Hi
+తేదీ: ${date} ${monthTe} ${year}
+చిట్టీ చెల్లింపు వివరాలు:
+
 • మొత్తం (Total Amount): ₹${totalAmount.toLocaleString('en-IN')}
 • చెల్లించినది (Paid Amount): ₹${paidAmount.toLocaleString('en-IN')}
 • బకాయి (Pending Amount): ₹${balanceAmount.toLocaleString('en-IN')}
@@ -118,6 +122,8 @@ ${date} ${monthTe} ${year} చిట్టీ కలెక్షన్ చెల
 • ప్రస్తుత నెల మొత్తం (This Month): ₹${netMonthAmount.toLocaleString('en-IN')}
 • పాత బకాయి (Pending Amount): ₹${pendingAmount.toLocaleString('en-IN')}
 • మొత్తం చెల్లించవలసినది (Total Amount): ₹${totalAmount.toLocaleString('en-IN')}
+• చెల్లించినది (Paid Amount): ₹${paidAmount.toLocaleString('en-IN')}
+• మిగిలిన బకాయి (Remaining Balance): ₹${balanceAmount.toLocaleString('en-IN')}
 
 
 దయచేసి మిగిలిన బకాయి మొత్తాన్ని త్వరగా చెల్లించగలరు.
@@ -135,6 +141,8 @@ Your payment details for ${date} ${monthEn} ${year}:
 • This Month Amount: ₹${netMonthAmount.toLocaleString('en-IN')}
 • Pending Amount: ₹${pendingAmount.toLocaleString('en-IN')}
 • Total Amount Due: ₹${totalAmount.toLocaleString('en-IN')}
+• Paid Amount: ₹${paidAmount.toLocaleString('en-IN')}
+• Remaining Balance: ₹${balanceAmount.toLocaleString('en-IN')}
 
 
 Please clear the remaining balance at your earliest convenience.
